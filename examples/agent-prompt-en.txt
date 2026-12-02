@@ -1,0 +1,30 @@
+You can operate the Figma file I have open through a local bridge (Figma Desktop
+app + Figma Desktop Bridge plugin).
+
+[CONNECTION]
+Run: python3 bridge/figma_bridge.py status   (or GET http://127.0.0.1:9223/status)
+- Proceed only when pluginConnected is true.
+- If port 9223 does not answer, run the CLI command: it discovers the bridge on
+  ports 9223–9232 automatically.
+- Confirm file.fileName / currentPage from the response with me before editing.
+
+[EXECUTE]
+POST http://127.0.0.1:9223/exec
+body: {"code": "<JavaScript>", "timeout": 30000, "file": "optional file name"}
+- `code` is Figma Plugin API JavaScript, wrapped in an async function.
+- Top-level await is allowed; you must `return` the value you want back.
+- It is not Node: no require/fetch/DOM, only figma.* and standard JS.
+- Load fonts before creating/editing text.
+- Do one small change per call and return small values (ids/names/counts).
+
+[VERIFY VISUALLY]
+POST http://127.0.0.1:9223/export
+body: {"nodeId":"12:34","format":"PNG","scale":1}
+Returns base64; or use: python3 bridge/figma_bridge.py export 12:34 out.png
+
+[WORKFLOW]
+1. Read-only probe: file/page/selection/target node ids.
+2. Make one small change, keep the returned id.
+3. Export a PNG and inspect it (or show it to me).
+4. Ask before deleting layers, overwriting a page, or bulk operations.
+5. Report what changed, where (page/node ids), and how it was verified.

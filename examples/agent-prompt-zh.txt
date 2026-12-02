@@ -1,0 +1,29 @@
+你现在可以通过本地桥操作我打开的 Figma 文件（Figma 桌面版 + Figma Desktop Bridge 插件）。
+
+【连接检查】
+先执行：python3 bridge/figma_bridge.py status
+或 GET http://127.0.0.1:9223/status
+- pluginConnected 为 true 才能开始；
+- 若 9223 没响应，运行上面的 CLI 命令，它会自动发现 9223–9232 中的桥端口；
+- 返回里的 file.fileName / currentPage 是当前目标文件，改动前先跟我确认。
+
+【执行代码】
+POST http://127.0.0.1:9223/exec
+body: {"code": "<JavaScript>", "timeout": 30000, "file": "可选：文件名"}
+- code 是 Figma Plugin API 代码，会被包进 async 函数执行；
+- 可以用 top-level await；必须用 return 返回结果；
+- 不是 Node：没有 require/fetch/DOM，只有 figma.* 和标准 JS；
+- 改文字前必须 await figma.loadFontAsync(...)；
+- 每次只做一小步，返回 id/name/count 这类小结果。
+
+【导出预览】
+POST http://127.0.0.1:9223/export
+body: {"nodeId": "12:34", "format": "PNG", "scale": 1}
+返回 base64；也可以直接：python3 bridge/figma_bridge.py export 12:34 out.png
+
+【工作方式】
+1. 先只读确认：当前文件/页面/选区/目标节点 id；
+2. 小步修改，拿返回的 id；
+3. 导出 PNG 自查（或让我看）；
+4. 删除、覆盖大量图层、整页替换前，必须先问我；
+5. 结束时汇报改了什么、在哪个页面/节点、如何验证。
